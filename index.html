@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Penjinak Bom</title>
+<meta name="claude:search" content="Game berhitung cepat untuk HP. Pemain menghitung soal di layar bom lalu memotong kabel dengan jawaban yang benar sebelum sumbu habis. Tiap level soalnya lebih sulit, dan soal yang salah dijelaskan langkah demi langkah. Tampilannya bom kartun berwajah di latar merah tua. Bomb defusal mental math game, latihan tambah, kurang, kali, bagi.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="ikon-180.png">
+<link rel="icon" href="ikon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Penjinak Bom">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#4a1f2d">
+<style>
+@font-face{font-family:"Baloo 2";src:url(baloo2.woff2) format("woff2");font-weight:400 800;font-display:swap}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overscroll-behavior:none}
+html{background:#4a1f2d;-webkit-text-size-adjust:100%}
+body{color-scheme:dark;background:#4a1f2d;color:#fff4ea;font:500 17px/1.35 "Baloo 2","Segoe UI",system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation;user-select:none;-webkit-tap-highlight-color:transparent}
+main{height:100%;max-width:520px;margin:auto;display:flex;flex-direction:column;position:relative;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+header{display:flex;justify-content:space-between;align-items:center;padding:8px 16px 0;gap:10px}
+header b{font-size:24px;font-weight:800}
+#lives{color:#ff6b5e;font-size:24px;letter-spacing:2px}
+button{font:inherit;color:inherit;border:0;border-radius:14px;min-height:44px;padding:6px 14px;background:#6d3144;cursor:pointer;touch-action:manipulation}
+button:focus-visible,.wire:focus-visible .plug{outline:3px solid #fff;stroke:#fff;stroke-width:5}
+#modes{display:flex;gap:8px;padding:6px 16px 0;height:50px}
+#modes button{flex:1;padding:0}
+#modes button[aria-pressed=true]{background:#ffb52e;color:#3a1420;font-weight:800}
+#modes.off{display:none}
+#lvl{display:flex;align-items:center;justify-content:center;gap:9px;height:50px;padding-top:6px;font-size:24px;font-weight:800}
+#lvl i{width:26px;height:9px;border-radius:5px;background:#6d3144}#lvl i.on{background:#ffb52e}#lvl i:last-child{height:16px;border-radius:8px}
+#stage{flex:1;min-height:0;width:100%;display:block;touch-action:manipulation}
+#stage text{font-family:inherit;font-weight:800;text-anchor:middle}
+.wire{cursor:pointer;outline:none}
+.wire path{fill:none;stroke-width:13;stroke-linecap:butt}
+.wire.cut path{stroke-dasharray:36 26 38}
+#panel{position:absolute;inset:auto 12px calc(12px + env(safe-area-inset-bottom,0px));background:#fff4ea;color:#3a1420;border-radius:22px;padding:18px;text-align:center;max-height:calc(100% - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow-y:auto}
+#panel h1{font-size:34px;line-height:1.1;margin:0 0 4px;font-weight:800}
+#panel p{margin:4px 0}
+#panel .ans{font-size:30px;font-weight:800;line-height:1.15}
+#panel h2{font-size:17px;font-weight:700;margin:12px 0 0;text-align:left}
+#panel ol{list-style:none;margin:6px 0 0;padding:0;text-align:left}
+#panel ol li{background:#ffe1a8;border-radius:12px;padding:7px 12px;margin-top:6px;font-size:20px;font-weight:700}
+#panel .old{border-top:1px solid #e3cbbd;padding:7px 0;text-align:left}
+#panel .old b{font-size:19px;display:block}
+#go{position:sticky;bottom:0;width:100%;margin-top:12px;box-shadow:0 0 0 8px #fff4ea;background:#d93a35;color:#fff;font-size:21px;font-weight:800;min-height:56px}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:no-preference){
+.in #bomb{animation:in .28s ease-out}
+.boom #stage{animation:shake .4s}
+#spark path{animation:flick .16s infinite alternate}
+#burst.show{animation:pop .3s ease-out}
+}
+@keyframes in{from{transform:translateY(-260px)}}
+@keyframes shake{20%{transform:translate(-12px,6px)}40%{transform:translate(11px,-7px)}60%{transform:translate(-8px,-4px)}80%{transform:translate(5px,3px)}}
+@keyframes flick{to{transform:scale(1.35) rotate(20deg)}}
+@keyframes pop{from{transform:scale(.2)}}
+#burst{transform-origin:180px 210px}
+</style>
+</head>
+<body>
+<main id="app">
+  <header><span>Jinak <b id="score">0</b></span><span id="lives" role="img"></span><span>Rekor <b id="best">0</b></span><button id="mute" aria-label="Suara">Suara</button></header>
+  <div id="modes"></div>
+  <div id="lvl" hidden></div>
+  <svg id="stage" viewBox="0 0 360 530" aria-label="Bom dan kabel">
+    <defs><radialGradient id="lamp"><stop offset="0" stop-color="#a44b52"/><stop offset="1" stop-color="#4a1f2d"/></radialGradient></defs>
+    <circle cx="180" cy="200" r="240" fill="url(#lamp)"/>
+    <g id="bomb">
+      <path id="fuse" d="M180 84C178 28 236 8 278 30S346 96 312 128" fill="none" stroke="#efd0a0" stroke-width="9" stroke-linecap="round"/>
+      <g id="spark"><path d="M0-22 6-8 20-13 12 1 22 11 6 10 2 24-6 11-20 15-12 2-22-8-7-8Z" fill="#ffb52e"/><circle r="6" fill="#fff"/></g>
+      <rect x="153" y="78" width="54" height="34" rx="6" fill="#737b8a"/><rect x="153" y="78" width="18" height="34" rx="6" fill="#9aa3b2"/>
+      <circle id="body" cx="180" cy="216" r="116" fill="#20242c"/>
+      <path d="M88 288A116 116 0 0 0 292 246 124 124 0 0 1 88 288Z" fill="#000" opacity=".35"/>
+      <path d="M88 188a100 100 0 0 1 44-62" fill="none" stroke="#fff" opacity=".35" stroke-width="10" stroke-linecap="round"/>
+      <g id="eyes"><circle cx="148" cy="156" r="17" fill="#fff"/><circle cx="212" cy="156" r="17" fill="#fff"/><g id="pup" fill="#20242c"><circle cx="150" cy="158" r="8"/><circle cx="210" cy="158" r="8"/></g></g>
+      <path id="shut" d="M132 160q16-18 32 0M196 160q16-18 32 0" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>
+      <rect x="80" y="184" width="200" height="70" rx="12" fill="#0d0f13"/><rect x="86" y="190" width="188" height="58" rx="8" fill="#b8e6b0"/>
+      <text id="q" x="180" y="233" fill="#17301a"></text>
+      <path id="mouth" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>
+      <g id="dots"></g>
+    </g>
+    <g id="wires"></g>
+    <text id="hint" x="180" y="518" font-size="18" fill="#ffd9c4"></text>
+    <g id="burst"><path d="M180 30 214 118 296 62 276 156 356 170 284 222 344 300 250 288 240 384 180 308 116 386 112 288 14 304 78 224 4 168 86 156 62 60 148 116Z" fill="#ff7a2e"/><path d="M180 90 204 156 256 122 240 182 296 204 242 230 270 284 212 266 180 324 150 266 90 288 118 230 64 200 120 182 106 124 158 156Z" fill="#ffd95a"/><text x="180" y="224" font-size="46" fill="#a3201c">DUAR!</text></g>
+  </svg>
+  <section id="panel" role="dialog" aria-labelledby="pt" hidden><h1 id="pt"></h1><p id="pp"></p><div id="pl"></div><button id="go"></button></section>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id), R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const MODES={Dasar:1,Menengah:4,Mahir:7}, PER=5;
+const COL=['#e5484d','#2fa862','#3d8be9','#c98a00'];
+// Tiap baris satu level: [tambah/kurang, kali/bagi, detik sumbu]
+const LV=[
+  [[[2,9],[2,9]],null,7],
+  [[[11,49],[3,9]],[[2,5],[2,9]],7.5],
+  [[[21,89],[4,9]],[[3,9],[3,9]],8],
+  [[[12,49],[12,49]],[[4,9],[6,9]],9.5],
+  [[[25,89],[15,79]],[[11,19],[3,6]],11],
+  [[[101,499],[12,99]],[[12,19],[6,9]],12.5],
+  [[[101,899],[101,499]],[[21,49],[3,9]],14],
+  [[[200,899],[200,899]],[[31,99],[4,9]],15],
+  [[[300,1999],[200,999]],[[11,15],[11,19]],17],
+  [[[1001,4999],[300,1999]],[[12,19],[12,19]],19],
+  [[[1001,8999],[1001,8999]],[[21,49],[12,19]],21],
+  [[[2001,9899],[2001,9899]],[[21,99],[21,99]],24]];
+const tier=l=>LV[Math.min(l,LV.length)-1];
+const text=q=>`${q.a} ${q.op} ${q.b}`;
+
+function make(level){
+  const [add,mul]=tier(level), op='+−×÷'[R(0,mul?3:1)];
+  const [x,y]=op==='+'||op==='−'?add:mul, a=R(...x), b=R(...y);
+  if(op==='+') return {a,b,op,ans:a+b,level};
+  if(op==='−') return a===b?make(level):{a:Math.max(a,b),b:Math.min(a,b),op,ans:Math.abs(a-b),level};
+  if(op==='×') return {a,b,op,ans:a*b,level};
+  return {a:a*b,b,op,ans:a,level};
+}
+// Jawaban pengecoh dibuat mirip supaya harus benar-benar dihitung
+function options(q,n){
+  const {a,b,op,ans}=q, near=[ans-1,ans+1,ans-2,ans+2], far=ans>=12?[ans-10,ans+10,ans-10,ans+10]:[];
+  if(op==='×') far.push((a+1)*b,(a-1)*b,a*(b+1),a*(b-1));
+  if(ans>200) far.push(ans-100,ans+100);
+  const pool=[...near,...far].sort(()=>Math.random()-.5), out=new Set([ans]);
+  for(const v of pool){ if(out.size===n) break; if(v>=0) out.add(v); }
+  for(let v=ans+3;out.size<n;v++) out.add(v);
+  return [...out].sort(()=>Math.random()-.5);
+}
+// Pilih cara termudah untuk soal ini: [gagasan, langkah-langkah]
+const parts=n=>[...String(n)].map((d,i,s)=>d*10**(s.length-1-i)).filter(Boolean);
+const round=n=>{const p=10**(String(n).length-1), t=Math.ceil(n/p)*p; return n>9&&t-n>0&&t-n<=2?t:0};
+function chain(from,op,list){let v=from; return list.map(p=>{const w=op==='+'?v+p:v-p, s=`${v} ${op} ${p} = ${w}`; v=w; return s})}
+function ways({a,b,op,ans}){
+  if(op==='+'){
+    let [m,n]=a>=b?[a,b]:[b,a];
+    if(n<10){
+      const d=(10-m%10)%10;
+      return d&&d<n?[`Genapkan ${m} jadi ${m+d} dulu`,chain(m,'+',[d,n-d])]:['Mulai dari angka yang besar',[`${m} + ${n} = ${ans}`]];
+    }
+    if(!round(n)&&round(m)) [m,n]=[n,m];
+    const t=round(n);
+    if(t) return [`Bulatkan ${n} jadi ${t}, lalu kurangi lebihnya`,[`${m} + ${t} = ${m+t}`,`${m+t} − ${t-n} = ${ans}`]];
+    return [`Pecah ${n}, tambahkan dari yang besar`,chain(m,'+',parts(n))];
+  }
+  if(op==='−'){
+    const up=(10-b%10)%10;
+    if(ans<=20&&a>10&&up&&up<ans&&b>9) return [`Hitung maju dari ${b} ke ${a}`,[`${b} + ${up} = ${b+up}`,`${b+up} + ${ans-up} = ${a}`,`${up} + ${ans-up} = ${ans}`]];
+    if(b<10){
+      const u=a%10;
+      return u&&u<b?[`Turunkan ${a} ke ${a-u} dulu`,chain(a,'−',[u,b-u])]:[`Pikirkan: ${b} ditambah berapa jadi ${a}?`,[`${b} + ${ans} = ${a}`,`${a} − ${b} = ${ans}`]];
+    }
+    const t=round(b);
+    if(t&&t<=a) return [`Bulatkan ${b} jadi ${t}, lalu kembalikan lebihnya`,[`${a} − ${t} = ${a-t}`,`${a-t} + ${t-b} = ${ans}`]];
+    return [`Pecah ${b}, kurangi dari yang besar`,chain(a,'−',parts(b))];
+  }
+  if(op==='×'){
+    const [m,n]=a>=b?[a,b]:[b,a];
+    if(n===2) return ['Kali 2 berarti ditambah dirinya sendiri',[`${m} + ${m} = ${ans}`]];
+    if(n===5||m===5){ const o=n===5?m:n; return ['Kali 5 berarti kali 10, lalu dibagi 2',[`${o} × 10 = ${o*10}`,`${o*10} ÷ 2 = ${ans}`]]; }
+    if(n===9||m===9){ const o=n===9?m:n; return [`Kali 9 berarti kali 10, lalu dikurangi ${o}`,[`${o} × 10 = ${o*10}`,`${o*10} − ${o} = ${ans}`]]; }
+    if(n===4) return ['Kali 4 berarti kali 2, dua kali',[`${m} × 2 = ${m*2}`,`${m*2} × 2 = ${ans}`]];
+    if(m<10){
+      if(n===3) return ['Kali 2 dulu, lalu tambah sekali lagi',[`${m} × 2 = ${m*2}`,`${m*2} + ${m} = ${ans}`]];
+      return [`Kali 5 dulu, lalu tambah sisanya`,[`${m} × 5 = ${m*5}`,`${m} × ${n-5} = ${m*(n-5)}`,`${m*5} + ${m*(n-5)} = ${ans}`]];
+    }
+    if(n<10){
+      const u=m%10, t=m-u;
+      if(!u) return ['Hitung tanpa nol, lalu tempel nolnya',[`${m/10} × ${n} = ${m/10*n}`,`${m/10*n} × 10 = ${ans}`]];
+      if(u===9) return [`Bulatkan ${m} jadi ${m+1}`,[`${m+1} × ${n} = ${(m+1)*n}`,`${(m+1)*n} − ${n} = ${ans}`]];
+      return [`Pecah ${m} jadi ${t} dan ${u}`,[`${t} × ${n} = ${t*n}`,`${u} × ${n} = ${u*n}`,`${t*n} + ${u*n} = ${ans}`]];
+    }
+    const x=n%10===0?n:m%10===0?m:0, o=x===n?m:n;
+    if(x) return ['Hitung tanpa nol, lalu tempel nolnya',[`${o} × ${x/10} = ${o*x/10}`,`${o*x/10} × 10 = ${ans}`]];
+    const nine=n%10===9?n:m%10===9?m:0;
+    if(nine){ const k=nine===n?m:n; return [`Bulatkan ${nine} jadi ${nine+1}`,[`${k} × ${nine+1} = ${k*(nine+1)}`,`${k*(nine+1)} − ${k} = ${ans}`]]; }
+    const u=n%10, t=n-u;
+    return [`Pecah ${n} jadi ${t} dan ${u}`,[`${m} × ${t} = ${m*t}`,`${m} × ${u} = ${m*u}`,`${m*t} + ${m*u} = ${ans}`]];
+  }
+  if(b===2) return ['Bagi 2 berarti setengahnya',[`${a} ÷ 2 = ${ans}`]];
+  if(b===4) return ['Bagi 4 berarti dibagi 2, dua kali',[`${a} ÷ 2 = ${a/2}`,`${a/2} ÷ 2 = ${ans}`]];
+  if(b===5) return ['Bagi 5 berarti kali 2, lalu dibagi 10',[`${a} × 2 = ${a*2}`,`${a*2} ÷ 10 = ${ans}`]];
+  const t=ans>9?ans-ans%10:ans>5?5:ans, u=ans-t;
+  if(!u) return [`Pikirkan: ${b} kali berapa jadi ${a}?`,[`${b} × ${ans} = ${a}`,`${a} ÷ ${b} = ${ans}`]];
+  return [`Cari kelipatan ${b} yang mudah dulu`,[`${b} × ${t} = ${b*t}`,`${a} − ${b*t} = ${a-b*t}`,`${a-b*t} ÷ ${b} = ${u}`,`${t} + ${u} = ${ans}`]];
+}
+
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('bom_'+k))??d}catch{return d}};
+const save=(k,v)=>{try{localStorage.setItem('bom_'+k,JSON.stringify(v))}catch{}};
+let mode=load('mode','Dasar'); if(!MODES[mode]) mode='Dasar';
+let best=load('best',{}), again=load('again2',[]), quiet=load('quiet',false);
+let S, cur, opts, left, total, steps, step, live=false, last=0, panelAt=0, timer, onGo;
+
+let ac;
+function beep(f,t,d,type='square',v=.06){
+  if(quiet) return;
+  try{ ac??=new AudioContext(); if(ac.state==='suspended') ac.resume();
+    const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime+t; o.type=type;
+    o.frequency.setValueAtTime(f,n); if(type==='sawtooth') o.frequency.exponentialRampToValueAtTime(35,n+d);
+    g.gain.setValueAtTime(v,n); g.gain.exponentialRampToValueAtTime(.001,n+d);
+    o.connect(g).connect(ac.destination); o.start(n); o.stop(n+d);
+  }catch{}
+}
+
+function ask(){
+  const prev=cur&&text(cur), i=again.findIndex(q=>q.level<=S.level&&q.level>=S.level-1&&text(q)!==prev);
+  if(i>=0&&Math.random()<.25) cur=again.splice(i,1)[0];
+  else do cur=make(S.level); while(text(cur)===prev);
+  opts=options(cur,S.level>=4?4:3);
+  const t=text(cur); $('q').textContent=t; $('q').setAttribute('font-size',Math.min(46,300/t.length)); 
+  const n=opts.length, w=344/n;
+  $('wires').innerHTML=opts.map((v,k)=>{const x=8+w*(k+.5), s=180+(x-180)*.5;
+    return `<g class="wire" role="button" tabindex="0" data-k="${k}" aria-label="Potong kabel ${v}"><rect x="${x-w/2}" y="336" width="${w}" height="164" fill="transparent"/><path pathLength="100" stroke="${COL[k]}" d="M${s} 318C${s} 380 ${x} 360 ${x} 432"/><rect class="plug" x="${x-w/2+5}" y="424" width="${w-10}" height="70" rx="15" fill="${COL[k]}"/><text x="${x}" y="${471}" font-size="${Math.min(38,w*1.5/String(v).length)}" fill="#fff" pointer-events="none">${v}</text></g>`}).join('');
+  $('dots').innerHTML=steps>1?Array.from({length:steps},(_,k)=>`<circle cx="${156+k*24}" cy="312" r="7" fill="${k<step?'#7be08d':'#6b2430'}" stroke="#fff" stroke-width="2"/>`).join(''):'';
+  live=true;
+}
+function bomb(){
+  S.level=MODES[mode]+Math.floor(S.score/PER);
+  steps=S.score%PER===PER-1?3:1; step=0;
+  total=tier(S.level)[2]*Math.max(.4,.988**S.score)*(steps>1?2.3:1); left=total;
+  $('body').setAttribute('fill',steps>1?'#7a1822':'#20242c');
+  $('burst').style.display='none'; $('panel').hidden=true; $('wires').style.display='';
+  $('app').className=''; void $('app').offsetWidth; $('app').className='in';
+  face(0); ask(); hud();
+  $('hint').textContent=S.on?(steps>1?'Bom besar: 3 soal, 1 sumbu':''):'Hitung, lalu ketuk kabel yang benar';
+}
+function face(happy){
+  $('eyes').style.display=happy?'none':''; $('shut').style.display=happy?'':'none';
+  const r=left/total; let m='M162 280q18 14 36 0';
+  if(!happy&&r<.35) m='M160 284q7-12 14 0t14 0 14 0'; else if(!happy&&r<.65) m='M164 282h32';
+  $('mouth').setAttribute('d',m);
+}
+function hud(){
+  $('score').textContent=S.score; $('best').textContent=best[mode]||0;
+  $('lives').textContent='♥\uFE0E'.repeat(S.lives); $('lives').setAttribute('aria-label',`Nyawa ${S.lives}`);
+  $('modes').className=S.on?'off':''; $('lvl').hidden=!S.on;
+  const done=S.score-(S.level-MODES[mode])*PER;
+  $('lvl').innerHTML=`Level ${S.level} `+Array.from({length:PER},(_,k)=>`<i class="${k<done?'on':''}"></i>`).join('');
+  for(const b of $('modes').children) b.setAttribute('aria-pressed',b.textContent===mode);
+  $('mute').textContent=quiet?'Senyap':'Suara'; $('mute').setAttribute('aria-pressed',!quiet);
+  fuse();
+}
+const F=$('fuse'), L=F.getTotalLength();
+function fuse(){
+  const d=L*Math.max(0,left/total), p=F.getPointAtLength(d);
+  F.setAttribute('stroke-dasharray',`${d} ${L+20}`);
+  $('spark').setAttribute('transform',`translate(${p.x} ${p.y})`);
+}
+function cut(k){
+  if(!live||!S||S.over) return;
+  live=false; S.on=true; S.n++; $('hint').textContent='';
+  $('wires').children[k].classList.add('cut'); beep(900,0,.05);
+  if(opts[k]!==cur.ans) return boom(opts[k]);
+  beep(660,.05,.1,'triangle',.12); beep(990,.13,.15,'triangle',.12);
+  if(++step<steps){ last=performance.now(); timer=setTimeout(ask,160); return }
+  S.score++; const up=S.score%PER===0;
+  face(1); hud(); $('hint').textContent=up?`Naik ke level ${S.level+1}, soal lebih sulit!`:'Jinak!';
+  timer=setTimeout(bomb,up?1100:420);
+}
+function boom(pick){
+  live=false; S.lives--; S.miss.push(cur); S.pick=pick??null;
+  again.push(cur); again=again.slice(-30); save('again2',again);
+  beep(220,0,.6,'sawtooth',.2); try{navigator.vibrate?.(180)}catch{}
+  const b=$('burst'); b.style.display=''; b.setAttribute('class','show');
+  $('app').className='boom'; hud(); $('hint').textContent='';
+  if(S.lives>0) timer=setTimeout(()=>panel('Bom meledak',why(),'Lanjut',lesson(cur),bomb),650);
+  else { S.over=true; timer=setTimeout(finish,800) }
+}
+function finish(){
+  const rec=S.score>(best[mode]||0); if(rec&&!S.saved){best[mode]=S.score;save('best',best)}
+  S.saved=true; S.on=false; hud();
+  const q=S.miss.at(-1), rest=S.miss.slice(0,-1);
+  panel('Game over',`${rec?'Rekor baru! ':''}${S.score} bom jinak, sampai level ${S.level}`,'Main lagi',
+    q?`<h2>Soal terakhir</h2><p>${why()}</p>`+lesson(q)+(rest.length?'<h2>Soal lain yang meledak</h2>'+rest.map(o=>`<div class="old"><b>${text(o)} = ${o.ans}</b>${ways(o)[1].join(', lalu ')}</div>`).join(''):''):'',()=>start());
+}
+const why=()=>S.pick==null?'Sumbunya habis sebelum dijawab':`Kabel yang dipotong: ${S.pick}`;
+const lesson=q=>{const [idea,list]=ways(q); return `<div class="ans">${text(q)} = ${q.ans}</div><h2>Cara termudah: ${idea}</h2><ol>${list.map(l=>`<li>${l}</li>`).join('')}</ol>`};
+function panel(h,p,btn,body,fn){
+  $('pt').textContent=h; $('pp').textContent=p; $('go').textContent=btn; onGo=fn;
+  $('pl').innerHTML=body;
+  $('hint').textContent='';   $('wires').style.display='none'; $('panel').hidden=false; $('panel').scrollTop=0; panelAt=performance.now();
+}
+function start(old){
+  clearTimeout(timer);
+  S=old||{score:0,lives:3,level:MODES[mode],n:0,miss:[],on:false,over:false};
+  cur=null; if(S.over) {left=total=1;finish()} else bomb();
+}
+// Safari di iPhone baru mengizinkan suara setelah jari diangkat
+for(const e of ['touchend','pointerup','click']) addEventListener(e,()=>{
+  if(quiet) return;
+  try{ ac??=new AudioContext(); if(ac.state!=='running') ac.resume().catch(()=>{}) }catch{}
+},{passive:true});
+let beat=0;
+function tick(t){
+  const d=(t-last)/1000; last=t;
+  const running=S?.on&&!S.over&&left>0&&(live||(step>0&&step<steps&&$('panel').hidden));
+  if(running&&d>0&&d<1){ // waktu berhenti saat layar ditinggal
+    left-=d; face(0); fuse();
+    if(t-beat>(left/total<.35?250:600)){beat=t;beep(left/total<.35?1500:1100,0,.03,'square',.025)}
+    if(left<=0&&live) boom(); else if(left<=0) left=.01;
+  }
+  requestAnimationFrame(tick);
+}
+$('modes').innerHTML=Object.keys(MODES).map(m=>`<button>${m}</button>`).join('');
+$('modes').onclick=e=>{const b=e.target.closest('button'); if(b){mode=b.textContent;save('mode',mode);b.blur();start()}};
+$('mute').onclick=()=>{quiet=!quiet;save('quiet',quiet);hud()};
+$('go').onclick=()=>{if(performance.now()-panelAt>350) onGo()};
+$('wires').addEventListener('pointerdown',e=>{const w=e.target.closest('.wire'); if(w){e.preventDefault();cut(+w.dataset.k)}});
+addEventListener('keydown',e=>{
+  if(e.repeat||e.ctrlKey||e.metaKey||e.altKey) return;
+  const w=e.target.closest?.('.wire');
+  if(w&&(e.key==='Enter'||e.key===' ')){e.preventDefault();cut(+w.dataset.k)}
+  else if(+e.key>=1&&+e.key<=opts.length) cut(e.key-1);
+  else if(e.key==='Enter'&&!$('panel').hidden&&e.target!==$('go')) $('go').click();
+});
+// Lanjutkan permainan bila halaman dimuat ulang karena versi baru
+const boot=d=>{ if(d?.mode&&MODES[d.mode]) mode=d.mode; start(d?.S?{...d.S,on:false}:undefined); requestAnimationFrame(tick) };
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({mode,S}));
+hot?.ready?hot.ready(boot):boot(hot?.data);
+}
+</script>
+<script>if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+</body>
+</html>
